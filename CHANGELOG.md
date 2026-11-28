@@ -5,6 +5,13 @@ This file starts on 2026-11-21; earlier changes are in the git history and the m
 
 ## [Unreleased]
 
+### Changed
+- **The model adapter is now Claude's.** `claude_adapter.py` reads Claude Messages API `tool_use` blocks and answers them
+  with `tool_result` blocks (`is_error: true` for refused, malformed or failed calls), all
+  for one turn in a single user message. Same guarantee as before: every tool call is
+  answered now or held for a person, never dropped. Its tests (9) run on response-shaped
+  fakes, with no SDK or API key.
+
 Fixes from an AI review. The theme: the audit log is the product, so it has to record
 what really happened.
 

@@ -4,15 +4,16 @@ go ahead.
 
 The "model" here is a scripted stand-in so the example runs with no API key and no
 network. It emits a list of {"name", "arguments"} dicts with `arguments` already a
-dict. A real provider sends `arguments` as a JSON string inside its own objects, so
-wiring a real model in means replacing `scripted_model` with the provider call and
-translating its tool calls; `openai_adapter.tool_calls_from_openai` does that for
-OpenAI (and `openai_adapter.dispatch` runs the whole message through the gate). The
-gate code does not change:
+dict. Claude sends its tool calls as `tool_use` blocks inside the response, so
+wiring it in means replacing `scripted_model` with a Messages API call and
+translating its tool calls; `claude_adapter.tool_calls_from_claude` does that (and
+`claude_adapter.dispatch` runs the whole response through the gate). The gate code
+does not change:
 
-    # Real integration (OpenAI):
-    #   resp = client.chat.completions.create(model=..., messages=messages, tools=TOOLS)
-    #   calls = tool_calls_from_openai(resp.choices[0].message)
+    # Real integration (Claude):
+    #   resp = client.messages.create(model="claude-opus-5-5", max_tokens=16000,
+    #                                 tools=TOOLS, messages=messages)
+    #   calls = tool_calls_from_claude(resp)
     # Everything below — agent.call(...), the pending/approve flow — is unchanged.
 
 Run it:

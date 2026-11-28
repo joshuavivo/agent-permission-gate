@@ -87,27 +87,26 @@ $ python3 example_agent.py
 The "model" in the example is a scripted stand-in so it runs with no API key. It
 reads the brief and acts on it: asked only for a draft, it tries to send because
 the brief says the send is "already approved". Its calls are plain
-`{"name", "arguments"}` dicts. A real provider sends `arguments` as a JSON string
-inside its own objects, so wiring a real model in means replacing `scripted_model`
-with the provider call and translating its tool calls with
-`openai_adapter.tool_calls_from_openai(response.choices[0].message)`. The gate code
-does not change. `python3 example_agent.py --interactive`
+`{"name", "arguments"}` dicts. Claude sends its tool calls as `tool_use` blocks inside
+the response, so wiring it in means replacing `scripted_model` with a Messages API call
+and translating its tool calls with `claude_adapter.tool_calls_from_claude(response)`.
+The gate code does not change. `python3 example_agent.py --interactive`
 makes you the approver.
 
 ## Wiring a real model
 
-[`openai_adapter.py`](openai_adapter.py) is the thin translation between OpenAI's
-Chat Completions tool-calling response and the gate. `agent.call(name, args)` is
-provider-agnostic; another provider (Anthropic's `tool_use` blocks, for example)
-needs its own small adapter, which this repo does not include.
-`dispatch(message, agent)` runs every tool call in a model's message through the
-gate and hands back `(results, pending)`: tool messages ready to return to the
-model now, and write calls the gate is holding for a person, each with the
-`request_id` to approve. A call the gate refuses, or one with malformed JSON
-arguments, comes back as an error message in `results` and the rest of the message
-still runs, so every tool call is either answered now or held, never dropped. The
-model never appears in the approval path. The module's docstring has the full `while` loop; its test drives it with
-provider-shaped fakes, so it needs no SDK or API key.
+[`claude_adapter.py`](claude_adapter.py) is the thin translation between a Claude
+Messages API response and the gate. `dispatch(response, agent)` runs every `tool_use`
+block through the gate and hands back `(results, pending)`: `tool_result` blocks ready
+to send now, and write calls the gate is holding for a person, each with the
+`request_id` to approve and the `tool_use_id` to answer under. Claude needs every
+`tool_use` answered in the next user message, all in one message, so a held write is
+decided by a person before the next request. A call the gate refuses, or one whose
+input is malformed, comes back as a `tool_result` with `is_error: true` and the rest of
+the response still runs, so every tool call is either answered now or held, never
+dropped. The model never appears in the approval path. The module's docstring has the
+full `while` loop; its test drives it with response-shaped fakes, so it needs no SDK or
+API key.
 
 ## Limits
 
@@ -132,7 +131,7 @@ provider-shaped fakes, so it needs no SDK or API key.
   a person approves it, through `gate.approve()`, where the caller handles it.
 
 Standard library only, Python 3.11 or later. The gate is about 140 lines; the suite has
-37 tests, including the end-to-end example and the provider-adapter tests. `make test`
+39 tests, including the end-to-end example and the Claude adapter tests. `make test`
 runs them under `-W error::ResourceWarning`.
 
 ## Credits
