@@ -5,10 +5,10 @@ This file starts on 2026-11-21; earlier changes are in the git history and the m
 
 ## [Unreleased]
 
+### Fixed
 Fixes from an AI review. The theme: the audit log is the product, so it has to record
 what really happened.
 
-### Fixed
 - **The log records outcomes, not only decisions.** An approved call whose tool raised was logged
   as "approved" with nothing after it, as if it had run. It is now logged "approved" then "failed"
   (with the error), or "approved" then "done". A read that raised was logged as "ran"; it is now
@@ -34,9 +34,18 @@ what really happened.
   about exactly the send the injected text produced.
 
 ### Changed
+- **The model adapter is now Claude's.** `claude_adapter.py` reads Claude Messages API `tool_use` blocks and answers them
+  with `tool_result` blocks (`is_error: true` for refused, malformed or failed calls), all
+  for one turn in a single user message. Same behaviour as before: every tool call is
+  answered now or held for a person, never dropped. Its tests (10) run on response-shaped
+  fakes, with no SDK or API key.
 - README's opening says what the log really holds (each call, who decided, whether it ran
   or failed) and that only tools labelled as writes are held; Limits adds that the log has
   no arguments, timestamps or outputs, and that arguments are checked by name, not type.
   Found by an AI review.
 - README opens with what an unguarded agent could do, and the "why injected instructions fail"
   section points to Limits for where the real process boundary belongs.
+
+### Removed
+- **The previous adapter module and its tests.** Code that imported it should import
+  `claude_adapter` instead (`tool_calls_from_claude`, `dispatch`, `tool_result_block`).
