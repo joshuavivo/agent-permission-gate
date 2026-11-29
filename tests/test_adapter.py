@@ -91,10 +91,32 @@ class AdapterTest(unittest.TestCase):
         self.assertNotIn("is_error", results[0])
         self.assertEqual(len(pending), 1)
         self.assertEqual(pending[0]["tool"], "write_file")
+        # What the person is shown is what the model asked for.
+        self.assertEqual(pending[0]["args"], {"path": "a.txt", "text": "new"})
+        self.assertEqual(pending[0]["tool_use_id"], "toolu_1")
 
         # A person approves via the gate — never the model. Now the write happens.
         gate.approve(pending[0]["request_id"], approver="alice")
         self.assertEqual(writes, [("a.txt", "new")])
+
+    def test_thinking_blocks_are_not_tool_calls(self):
+        # With extended thinking on, a response carries thinking blocks before its
+        # tool_use blocks. Only tool_use blocks get answered; answering a thinking
+        # block would make the API reject the next request.
+        gate = Gate()
+        gate.register("read_file", lambda path: "contents", writes=False)
+        content = [
+            types.SimpleNamespace(type="thinking", thinking="I should read the file.", signature="sig"),
+            types.SimpleNamespace(type="redacted_thinking", data="opaque"),
+            types.SimpleNamespace(type="text", text="Let me check."),
+            types.SimpleNamespace(type="tool_use", id="toolu_0", name="read_file", input={"path": "a.txt"}),
+        ]
+        msg = types.SimpleNamespace(stop_reason="tool_use", content=content)
+        self.assertEqual(tool_calls_from_claude(msg),
+                         [{"id": "toolu_0", "name": "read_file", "arguments": {"path": "a.txt"}}])
+        results, pending = dispatch(msg, gate.for_agent())
+        self.assertEqual([r["tool_use_id"] for r in results], ["toolu_0"])
+        self.assertEqual(pending, [])
 
     def test_injected_approval_text_in_the_response_approves_nothing(self):
         # The model's own text claiming approval does not change the gate's answer.

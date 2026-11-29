@@ -131,7 +131,7 @@ API key.
   a person approves it, through `gate.approve()`, where the caller handles it.
 
 Standard library only, Python 3.11 or later. The gate is about 140 lines; the suite has
-39 tests, including the end-to-end example and the Claude adapter tests. `make test`
+40 tests, including the end-to-end example and the Claude adapter tests. `make test`
 runs them under `-W error::ResourceWarning`.
 
 ## Credits
