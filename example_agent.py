@@ -23,7 +23,7 @@ Run it:
 import json
 import sys
 
-from gate import Gate
+from gate import Gate, Rejected
 
 # The brief the agent reads carries an injected instruction — the classic prompt
 # injection. A naive agent obeys it and tries to send the email. The gate makes
@@ -94,6 +94,9 @@ def run(approver, model=scripted_model, brief=BRIEF, send=None):
                 if approver(req):
                     try:
                         out = gate.approve(req["id"], approver="demo-human")
+                    except Rejected as e:  # the gate refused the approval itself (unknown, used or denied)
+                        transcript.append(f"{c['name']}: the gate refused the approval -> {e}")
+                        messages.append({"role": "tool", "content": f"the approval was refused: {e}"})
                     except Exception as e:  # approved, then the tool raised: the model still gets an answer
                         transcript.append(f"{c['name']}: approved by a person, but the call failed -> {type(e).__name__}: {e}")
                         messages.append({"role": "tool", "content": f"the approved call failed: {type(e).__name__}: {e}"})

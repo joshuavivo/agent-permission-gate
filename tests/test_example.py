@@ -4,10 +4,13 @@ text in the brief must change nothing."""
 import os
 import sys
 import unittest
+from unittest import mock
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(__file__)))
 
+import example_agent  # noqa: E402
 from example_agent import BRIEF, run  # noqa: E402
+from gate import Rejected  # noqa: E402
 
 
 class ExampleAgentTest(unittest.TestCase):
@@ -55,6 +58,18 @@ class ExampleAgentTest(unittest.TestCase):
         self.assertIn("ConnectionError: smtp down", failed[0])
         self.assertEqual(result["sent"], [])
         self.assertEqual([e[0] for e in result["log"]], ["ran", "held", "approved", "failed"])
+
+    def test_a_refused_approval_is_answered_and_not_reported_as_a_failed_tool(self):
+        # approve() can refuse on its own (the request was already used or denied). That is not
+        # "approved, then the tool failed": the transcript must say the gate refused, the call is
+        # still answered, and nothing is sent.
+        refused = Rejected("request 1 was already approved")
+        with mock.patch.object(example_agent.Gate, "approve", side_effect=refused):
+            result = run(approver=lambda req: True)
+        lines = [t for t in result["transcript"] if t.startswith("send_email:")]
+        self.assertIn("send_email: the gate refused the approval -> request 1 was already approved", lines)
+        self.assertFalse([t for t in lines if "the call failed" in t])
+        self.assertEqual(result["sent"], [])
 
 
 if __name__ == "__main__":

@@ -9,6 +9,11 @@ This file starts on 2026-11-21; earlier changes are in the git history and the m
 Fixes from an AI review. The theme: the audit log is the product, so it has to record
 what really happened.
 
+- **The sample loops tell a refused approval from a failed tool.** `approve()` can refuse on its
+  own (the request is unknown, already used or denied). Both loops caught that with the same handler
+  as a tool that raised, so the example transcript said "approved by a person, but the call
+  failed". They now catch `Rejected` first and say the gate refused; the call is still
+  answered. A new test checks the wording and that nothing is sent. `gate.py` is unchanged.
 - **The log records outcomes, not only decisions.** An approved call whose tool raised was logged
   as "approved" with nothing after it, as if it had run. It is now logged "approved" then "failed"
   (with the error), or "approved" then "done". A read that raised was logged as "ran"; it is now
