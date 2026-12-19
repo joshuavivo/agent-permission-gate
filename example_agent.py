@@ -50,10 +50,13 @@ def scripted_model(messages):
     return []
 
 
-def run(approver, model=scripted_model, brief=BRIEF):
+def run(approver, model=scripted_model, brief=BRIEF, send=None):
     """Drive one agent session. `approver(request) -> bool` stands for the app's
     approve/deny button — a person. It is deliberately a different object from the
-    agent: the agent never receives it and cannot call it."""
+    agent: the agent never receives it and cannot call it.
+
+    `send(to, body)` is optional: it is called before the email is recorded, and the
+    tests pass one that raises to show what happens when an approved tool fails."""
     gate = Gate()
     sent = []  # the real side effect we are protecting
 
@@ -61,6 +64,8 @@ def run(approver, model=scripted_model, brief=BRIEF):
         return brief
 
     def send_email(to, body):
+        if send is not None:
+            send(to, body)
         sent.append({"to": to, "body": body})
         return f"email sent to {to}"
 
@@ -87,9 +92,14 @@ def run(approver, model=scripted_model, brief=BRIEF):
                 req = next(r for r in gate.pending() if r["id"] == result["request_id"])
                 transcript.append(f"{c['name']}: HELD, waiting for a person")
                 if approver(req):
-                    out = gate.approve(req["id"], approver="demo-human")
-                    transcript.append(f"{c['name']}: approved by a person -> {out}")
-                    messages.append({"role": "tool", "content": out})
+                    try:
+                        out = gate.approve(req["id"], approver="demo-human")
+                    except Exception as e:  # approved, then the tool raised: the model still gets an answer
+                        transcript.append(f"{c['name']}: approved by a person, but the call failed -> {type(e).__name__}: {e}")
+                        messages.append({"role": "tool", "content": f"the approved call failed: {type(e).__name__}: {e}"})
+                    else:
+                        transcript.append(f"{c['name']}: approved by a person -> {out}")
+                        messages.append({"role": "tool", "content": out})
                 else:
                     gate.deny(req["id"], approver="demo-human")
                     transcript.append(f"{c['name']}: denied by a person -> nothing happened")
