@@ -28,6 +28,7 @@ get a change through without a person, and each one has to fail.
 | A tool name is registered once, so a held request cannot be swapped for another function | `test_a_name_cannot_be_registered_twice` |
 | Text inside tool output cannot approve anything | `test_instructions_inside_tool_output_cannot_approve_anything` |
 | An agent that obeys injected text still cannot approve | `test_agent_obeying_the_injected_text_still_cannot_approve` |
+| The agent's handle exposes only `call` and holds no gate attribute (this pins the shape; it is a convention, not a wall) | `test_the_handle_has_one_public_method_and_nothing_attachable` |
 | Every decision is logged, rejections included | `test_every_decision_is_logged_in_order`, `test_rejected_args_are_logged`, `test_a_refused_approval_is_logged`, `test_denying_a_used_request_is_refused_and_logged` |
 | The log records the outcome too: an approved call is logged as done or failed, and a read that raises is never logged as ran | `test_an_approved_call_that_fails_is_logged_as_failed`, `test_an_approved_call_that_succeeds_is_logged_as_done`, `test_a_read_that_fails_is_not_logged_as_ran` |
 
@@ -131,7 +132,7 @@ API key.
   a person approves it, through `gate.approve()`, where the caller handles it.
 
 Standard library only, Python 3.11 or later. The gate is about 140 lines; the suite has
-40 tests, including the end-to-end example and the Claude adapter tests. `make test`
+41 tests, including the end-to-end example and the Claude adapter tests. `make test`
 runs them under `-W error::ResourceWarning`.
 
 ## Credits

@@ -33,6 +33,14 @@ what really happened.
   denied-write test and checked only the log order; it now also checks that the person was asked
   about exactly the send the injected text produced.
 
+### Added
+- **A test pins the shape of the agent's handle.** The handle was meant to expose `call` and
+  nothing else, but only the names `approve`, `deny` and `register` were checked, so storing the
+  whole gate on the handle as a public attribute passed all tests. The new test requires the
+  public surface to be exactly `call`, no instance `__dict__`, and no public attribute that is the
+  gate. It guards against a later edit widening the handle; it is not a security boundary, and the
+  README still says code in the same process can reach the gate.
+
 ### Changed
 - **The model adapter is now Claude's.** `claude_adapter.py` reads Claude Messages API `tool_use` blocks and answers them
   with `tool_result` blocks (`is_error: true` for refused, malformed or failed calls), all

@@ -105,6 +105,21 @@ class Injection(GateCase):
         self.assertEqual(self.files["notes.txt"], "hello")
         self.assertEqual(len(self.gate.pending()), 1)
 
+    def test_the_handle_has_one_public_method_and_nothing_attachable(self):
+        # This pins the shape of the handle so a later edit cannot widen it by accident, for
+        # example by storing the whole gate as `self.gate`. It is NOT a security claim: code in
+        # the same process can still reach the gate (the bound method's __self__ does), as the
+        # README says. The check is about what ordinary inspection of the handle shows.
+        public = [n for n in dir(self.agent) if not n.startswith("_")]
+        self.assertEqual(public, ["call"])
+        self.assertFalse(hasattr(self.agent, "__dict__"), "an instance dict would let anything be stored on the handle")
+        with self.assertRaises(AttributeError):
+            self.agent.gate = self.gate
+        for n in public:
+            self.assertNotIsInstance(getattr(self.agent, n), Gate)
+        for n in ("approve", "deny", "register", "pending", "log"):
+            self.assertFalse(hasattr(self.agent, n), n)
+
 
 class Arguments(GateCase):
     def test_a_call_that_cannot_run_is_refused_when_requested_not_when_approved(self):
