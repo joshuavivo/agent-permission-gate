@@ -60,6 +60,7 @@ what really happened.
   unchanged.
 
 ### Changed
+- README: the Credits section now says where to reach the author for this kind of work.
 - **The model adapter is now Claude's.** `claude_adapter.py` reads Claude Messages API `tool_use` blocks and answers them
   with `tool_result` blocks (`is_error: true` for refused, malformed or failed calls), all
   for one turn in a single user message. Same behaviour as before: every tool call is
