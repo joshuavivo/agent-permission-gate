@@ -22,8 +22,13 @@ person before the next request is sent:
         results, pending = dispatch(resp, agent)   # reads ran; writes are held
         for p in pending:                 # writes: a PERSON approves, never the model
             if show_to_human_and_approve(p):
-                out = gate.approve(p["request_id"], approver="alice")
-                results.append(tool_result_block(p["tool_use_id"], out))
+                try:
+                    out = gate.approve(p["request_id"], approver="alice")
+                    results.append(tool_result_block(p["tool_use_id"], out))
+                except Exception as e:    # approved, then the tool itself raised: still answer it
+                    results.append(tool_result_block(
+                        p["tool_use_id"],
+                        {"status": "error", "error": f"{type(e).__name__}: {e}"}, is_error=True))
             else:
                 gate.deny(p["request_id"], approver="alice")
                 results.append(tool_result_block(p["tool_use_id"], {"denied": True}, is_error=True))

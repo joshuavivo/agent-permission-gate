@@ -45,6 +45,15 @@ what really happened.
   tool not on the allow-list left every test passing. A test now checks the exact entry for an
   unknown tool name and for a tool name that isn't text.
 
+- **The sample loops answer a tool that fails after approval.** The loop in the
+  `claude_adapter.py` docstring and `example_agent.py` called `gate.approve(...)` with no
+  `try`. `approve()` re-raises when the approved tool raises, so in a real Claude loop that
+  `tool_use` would have gone unanswered and the next API request would be rejected. Both now
+  answer it with an error result (`is_error: true` in the Claude format). `example_agent.run`
+  takes an optional `send` argument so a test can make the email tool fail; a new test checks
+  the run completes, nothing is sent, and the log ends "approved", "failed". `gate.py` is
+  unchanged.
+
 ### Changed
 - **The model adapter is now Claude's.** `claude_adapter.py` reads Claude Messages API `tool_use` blocks and answers them
   with `tool_result` blocks (`is_error: true` for refused, malformed or failed calls), all

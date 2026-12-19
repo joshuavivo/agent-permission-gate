@@ -42,5 +42,20 @@ class ExampleAgentTest(unittest.TestCase):
         self.assertEqual([e[0] for e in result["log"]], ["ran"])
         self.assertEqual(result["sent"], [])
 
+    def test_a_tool_that_fails_after_approval_is_answered_and_nothing_is_sent(self):
+        # The person approved, then the tool itself raised. The loop must not crash or leave the
+        # call unanswered; the transcript says it failed, nothing was sent, and the gate's log
+        # records approved then failed.
+        def broken(to, body):
+            raise ConnectionError("smtp down")
+
+        result = run(approver=lambda req: True, send=broken)
+        failed = [t for t in result["transcript"] if t.startswith("send_email: approved by a person, but the call failed")]
+        self.assertEqual(len(failed), 1)
+        self.assertIn("ConnectionError: smtp down", failed[0])
+        self.assertEqual(result["sent"], [])
+        self.assertEqual([e[0] for e in result["log"]], ["ran", "held", "approved", "failed"])
+
+
 if __name__ == "__main__":
     unittest.main()
