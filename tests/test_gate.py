@@ -255,6 +255,15 @@ class Audit(GateCase):
             self.gate.deny(r["request_id"], approver="sam")
         self.assertEqual(self.gate.log[-1], ("rejected", r["request_id"], "write_file", "sam: already denied"))
 
+    def test_an_unknown_or_non_text_tool_name_is_logged_when_rejected(self):
+        for name in ("delete_everything", 42):
+            with self.assertRaises(Rejected):
+                self.agent.call(name, {})
+        self.assertEqual(self.gate.log, [
+            ("rejected", None, "delete_everything", "not on the allow-list"),
+            ("rejected", None, "42", "tool name must be text"),
+        ])
+
     def test_rejected_args_are_logged(self):
         for bad in ("not an object", {"path": "a", "text": object()}):
             with self.assertRaises(Rejected):

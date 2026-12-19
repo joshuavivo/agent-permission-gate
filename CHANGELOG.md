@@ -41,6 +41,10 @@ what really happened.
   gate. It guards against a later edit widening the handle; it is not a security boundary, and the
   README still says code in the same process can reach the gate.
 
+- **A test covers the audit line for an unknown tool.** Deleting the log entry for a call to a
+  tool not on the allow-list left every test passing. A test now checks the exact entry for an
+  unknown tool name and for a tool name that isn't text.
+
 ### Changed
 - **The model adapter is now Claude's.** `claude_adapter.py` reads Claude Messages API `tool_use` blocks and answers them
   with `tool_result` blocks (`is_error: true` for refused, malformed or failed calls), all
