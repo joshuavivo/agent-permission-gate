@@ -25,6 +25,9 @@ person before the next request is sent:
                 try:
                     out = gate.approve(p["request_id"], approver="alice")
                     results.append(tool_result_block(p["tool_use_id"], out))
+                except Rejected as e:     # the gate refused the approval (unknown, used or denied)
+                    results.append(tool_result_block(
+                        p["tool_use_id"], {"status": "rejected", "error": str(e)}, is_error=True))
                 except Exception as e:    # approved, then the tool itself raised: still answer it
                     results.append(tool_result_block(
                         p["tool_use_id"],
