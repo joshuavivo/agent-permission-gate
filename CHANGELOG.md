@@ -45,6 +45,8 @@ what really happened.
   about exactly the send the injected text produced.
 
 ### Added
+- `make` takes `PYTHON=`.
+- The README opens with a recording of the demo; the detail is folded below it.
 - **A test pins the shape of the agent's handle.** The handle was meant to expose `call` and
   nothing else, but only the names `approve`, `deny` and `register` were checked, so storing the
   whole gate on the handle as a public attribute passed all tests. The new test requires the

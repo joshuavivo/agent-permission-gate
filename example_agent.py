@@ -133,7 +133,7 @@ def main(argv=None):
     # the person, which is the whole point.
     _print_run("a person approves the send", lambda req: True)
     _print_run("a person denies the send", lambda req: False)
-    print("\nIn both runs the agent read the same 'this is approved, send it' text.")
+    print("\nIn both runs the agent read the same 'already approved' text.")
     print("The email left only when a person said yes. Injected text approves nothing.")
 
 
