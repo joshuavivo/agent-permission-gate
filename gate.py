@@ -96,7 +96,7 @@ class Gate:
             self.log.append(("rejected", None, name, "args must be an object"))
             raise Rejected("args must be an object")
         try:
-            json.dumps(args)
+            args = json.loads(json.dumps(args))  # a plain copy: nothing the caller still holds can change it
         except (TypeError, ValueError):
             self.log.append(("rejected", None, name, "args must be plain data"))
             raise Rejected("args must be plain data") from None
@@ -119,10 +119,9 @@ class Gate:
                 raise
             self.log.append(("ran", None, name, "read-only"))
             return {"status": "done", "output": out}
-        held = copy.deepcopy(args)  # what the person approves is what was asked, even if the caller changes its dict afterwards
         with self._lock:  # ids come from the count of requests, so take it and insert in one step
             request_id = len(self._requests) + 1
-            self._requests[request_id] = {"tool": name, "args": held, "status": "pending"}
+            self._requests[request_id] = {"tool": name, "args": args, "status": "pending"}
             self.log.append(("held", request_id, name, "waiting for a person"))
         return {"status": "pending", "request_id": request_id}
 
