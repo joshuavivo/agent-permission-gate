@@ -9,6 +9,12 @@ This file starts on 2026-11-21; earlier changes are in the git history and the m
 Fixes from an AI review. The theme: the audit log is the product, so it has to record
 what really happened.
 
+- **A held call can no longer change after a person has seen it, even with unusual argument
+  types.** The gate kept a `copy.deepcopy` of the arguments. A dict or list subclass can make
+  that return the same object, so code in the same process could still edit a held call before it
+  ran. The gate now keeps a plain JSON copy, taken when the call is checked. JSON arguments from a
+  model are unaffected. Python callers get what JSON would give them: tuples become lists and keys
+  become strings. A new test covers it.
 - **The sample loops tell a refused approval from a failed tool.** `approve()` can refuse on its
   own (the request is unknown, already used or denied). Both loops caught that with the same handler
   as a tool that raised, so the example transcript said "approved by a person, but the call

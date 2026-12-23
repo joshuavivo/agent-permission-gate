@@ -52,6 +52,27 @@ class Writes(GateCase):
             self.gate.approve(r["request_id"], approver="pat")
         self.assertNotIn("log.txt", self.files)
 
+    def test_args_whose_copy_is_the_same_object_cannot_change_after_they_are_shown(self):
+        class SharedDict(dict):
+            def __deepcopy__(self, memo):
+                return self
+
+        class SharedList(list):
+            def __deepcopy__(self, memo):
+                return self
+
+        ran = []
+        gate = Gate()
+        gate.register("send", lambda to, cc: ran.append((to, cc)), writes=True)
+        args = SharedDict(to="ops@acme.test", cc=SharedList(["a@acme.test"]))
+        held = gate.for_agent().call("send", args)
+        shown = gate.pending()[0]["args"]
+        args["to"] = "other@evil.test"
+        args["cc"].append("other@evil.test")
+        gate.approve(held["request_id"], "pat")
+        self.assertEqual(ran, [("ops@acme.test", ["a@acme.test"])])
+        self.assertEqual(shown, {"to": "ops@acme.test", "cc": ["a@acme.test"]})
+
     def test_what_runs_is_what_was_approved_even_if_the_args_change_afterwards(self):
         args = {"path": "notes.txt", "text": "harmless"}
         r = self.agent.call("write_file", args)
