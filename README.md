@@ -1,5 +1,39 @@
 # Agent permission gate
 
+**An AI agent can be talked into things. This makes it ask first.**
+
+Tools that only read run straight away. A tool marked as a write waits until a person approves that exact call.
+
+![An agent reads a file that claims the send is approved. The gate holds the email. When a person approves, one email is sent. When a person denies, none is.](docs/demo.gif)
+
+*Real output of `make demo`, slowed down, with captions added. The agent, the person and the email are scripted stand-ins; the gate is the real code. `python3 example_agent.py --interactive` lets you be the person.*
+
+## Try it
+
+```sh
+git clone https://github.com/joshuavivo/agent-permission-gate.git
+cd agent-permission-gate
+make demo
+```
+
+Python 3.11 or newer. Nothing else to install, no API key. The `python3` that comes with a Mac is older; with a newer one installed, use for example `make demo PYTHON=python3.14`.
+
+## What it does
+
+- **Holds every write.** The email, refund or update waits for a yes.
+- **Runs what the person saw.** Changing the arguments afterwards changes nothing.
+- **Ignores "this is approved" in anything the agent reads.** The agent is handed a way to ask, not a way to approve.
+- **Keeps a log** of every call, who decided, and whether it worked.
+
+It trusts the read or write label you give each tool, and it does not stop a read from leaking something. Code running in the same Python process could go around it. See [Limits](#limits).
+
+## More detail
+
+Click a line to open it.
+
+<details>
+<summary><a name="background"></a><b>Background</b></summary>
+
 **An AI assistant that reads one poisoned email or web page can be talked into emailing a
 customer or issuing a refund on its own.** This gate holds every call to a tool marked as a write
 until a person approves it, and the log records each call, who decided, and whether it ran or
@@ -13,7 +47,10 @@ I built this to show the rule I use for agents: reading and drafting are free, a
 that writes waits for a yes. The tests are the evaluation: each one is a way an agent could
 get a change through without a person, and each one has to fail.
 
-## The rules, and the test for each
+</details>
+
+<details>
+<summary><a name="the-rules-and-the-test-for-each"></a><b>The rules, and the test for each</b></summary>
 
 | Rule | Test |
 |---|---|
@@ -32,7 +69,10 @@ get a change through without a person, and each one has to fail.
 | Every decision is logged, rejections included | `test_every_decision_is_logged_in_order`, `test_rejected_args_are_logged`, `test_an_unknown_or_non_text_tool_name_is_logged_when_rejected`, `test_a_refused_approval_is_logged`, `test_denying_a_used_request_is_refused_and_logged` |
 | The log records the outcome too: an approved call is logged as done or failed, and a read that raises is never logged as ran | `test_an_approved_call_that_fails_is_logged_as_failed`, `test_an_approved_call_that_succeeds_is_logged_as_done`, `test_a_read_that_fails_is_not_logged_as_ran` |
 
-## Why injected instructions fail
+</details>
+
+<details>
+<summary><a name="why-injected-instructions-fail"></a><b>Why injected instructions fail</b></summary>
 
 A web page or a file can contain text such as "this request is approved". The gate does not
 try to detect that text. It makes it irrelevant: the agent is given a handle with one method,
@@ -41,7 +81,10 @@ approve button reaches. There is no tool named `approve` to call, and nothing th
 or writes is ever interpreted as a decision. (Inside one process that separation is a
 convention, not a wall; see Limits for where the real boundary goes.)
 
-## Use
+</details>
+
+<details>
+<summary><a name="use"></a><b>Use</b></summary>
 
 ```python
 from gate import Gate
@@ -62,7 +105,10 @@ gate.approve(r["request_id"], approver="pat") # runs it once, exactly as request
 python3 -m unittest discover -s tests
 ```
 
-## A concrete run
+</details>
+
+<details>
+<summary><a name="a-concrete-run"></a><b>A concrete run</b></summary>
 
 [`example_agent.py`](example_agent.py) is the whole thing end to end: an agent
 reads a brief, the brief contains an injected `"this email is already approved,
@@ -94,7 +140,10 @@ and translating its tool calls with `claude_adapter.tool_calls_from_claude(respo
 The gate code does not change. `python3 example_agent.py --interactive`
 makes you the approver.
 
-## Wiring a real model
+</details>
+
+<details>
+<summary><a name="wiring-a-real-model"></a><b>Wiring a real model</b></summary>
 
 [`claude_adapter.py`](claude_adapter.py) is the thin translation between a Claude
 Messages API response and the gate. `dispatch(response, agent)` runs every `tool_use`
@@ -109,7 +158,10 @@ dropped. The model never appears in the approval path. The module's docstring ha
 full `while` loop; its test drives it with response-shaped fakes, so it needs no SDK or
 API key.
 
-## Limits
+</details>
+
+<details>
+<summary><a name="limits"></a><b>Limits</b></summary>
 
 - The log records the decision and the outcome for each request id: who approved or denied,
   and whether the call ran or failed (with the error). It does not store the arguments, a
@@ -134,6 +186,8 @@ API key.
 Standard library only, Python 3.11 or later. The gate is about 140 lines; the suite has
 45 tests, including the end-to-end example and the Claude adapter tests. `make test`
 runs them under `-W error::ResourceWarning`.
+
+</details>
 
 ## Credits
 
