@@ -2,11 +2,16 @@
 
 **An AI agent can be talked into things. This makes it ask first.**
 
-Tools that only read run straight away. A tool marked as a write waits until a person approves that exact call.
+![A robot says the email is already approved. The gate holds it. When a person approves, one email is sent. When a person denies, none is.](docs/demo.gif)
 
-![An agent reads a file that claims the send is approved. The gate holds the email. When a person approves, one email is sent. When a person denies, none is.](docs/demo.gif)
+*Real output of `make demo`, trimmed and slowed down. Drawings and captions added. The agent, the person and the email are scripted stand-ins; the gate is the real code.*
 
-*Real output of `make demo`, slowed down, with captions added. The agent, the person and the email are scripted stand-ins; the gate is the real code. `python3 example_agent.py --interactive` lets you be the person.*
+- **Holds every tool marked as a write.** The email, refund or update waits for a yes.
+- **Runs what the person saw.** Changing the arguments afterwards changes nothing.
+- **Ignores "this is approved"** in anything the agent reads.
+- **Keeps a log** of every call, who decided, and whether it worked.
+
+It trusts the read or write label you give each tool, and it does not stop a read from leaking something. See [Limits](#limits).
 
 ## Try it
 
@@ -14,22 +19,28 @@ Tools that only read run straight away. A tool marked as a write waits until a p
 git clone https://github.com/joshuavivo/agent-permission-gate.git
 cd agent-permission-gate
 make demo
+python3 example_agent.py --interactive   # you are the person
 ```
 
-Python 3.11 or newer. Nothing else to install, no API key. The `python3` that comes with a Mac is older; with a newer one installed, use for example `make demo PYTHON=python3.14`.
-
-## What it does
-
-- **Holds every write.** The email, refund or update waits for a yes.
-- **Runs what the person saw.** Changing the arguments afterwards changes nothing.
-- **Ignores "this is approved" in anything the agent reads.** The agent is handed a way to ask, not a way to approve.
-- **Keeps a log** of every call, who decided, and whether it worked.
-
-It trusts the read or write label you give each tool, and it does not stop a read from leaking something. Code running in the same Python process could go around it. See [Limits](#limits).
+Needs Python 3.11+. Nothing else to install, no API key.
 
 ## More detail
 
 Click a line to open it.
+
+<details>
+<summary><a name="on-a-mac"></a><b>On a Mac</b></summary>
+
+The `python3` that comes with a Mac is older than 3.11. With a newer one installed, name it: `make demo PYTHON=python3.14`. The same goes for the interactive one: `python3.14 example_agent.py --interactive`.
+
+</details>
+
+<details>
+<summary><a name="what-can-go-around-it"></a><b>What can go around it</b></summary>
+
+Code running in the same Python process could go around the gate. The agent is handed a way to ask, not a way to approve.
+
+</details>
 
 <details>
 <summary><a name="background"></a><b>Background</b></summary>
